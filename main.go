@@ -25,16 +25,24 @@ func main() {
 
 	text := string(data)
 
-	// Split text into words for processing
+	// Split text into words
 	words := strings.Fields(text)
 
-	// Apply transformations from transform.go
+	// ------------------------------
+	// Apply transformations
+	// ------------------------------
+
+	// Word casing
 	words = applyUp(words)
 	words = applyLow(words)
 	words = applyCap(words)
 	words = applyUpN(words)
 	words = applyLowN(words)
 	words = applyCapN(words)
+
+	// Number conversions
+	words = applyHex(words)
+	words = applyBin(words)
 
 	// Join words back into a single string
 	result := strings.Join(words, " ")
