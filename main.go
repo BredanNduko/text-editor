@@ -6,19 +6,8 @@ import (
 	"strings"
 )
 
-func applyUp(words []string) []string {
-	for i := 0; i < len(words); i++ {
-		if words[i] == "(up)" && i > 0 {
-			words[i-1] = strings.ToUpper(words[i-1])
-			words = append(words[:i], words[i+1:]...)
-			i--
-		}
-	}
-	return words
-}
-
 func main() {
-
+	// Check command-line arguments
 	if len(os.Args) != 3 {
 		fmt.Println("Usage: go run . input.txt output.txt")
 		return
@@ -27,23 +16,35 @@ func main() {
 	inputFile := os.Args[1]
 	outputFile := os.Args[2]
 
+	// Read input file
 	data, err := os.ReadFile(inputFile)
 	if err != nil {
-		fmt.Println("Error:", err)
+		fmt.Println("Error reading file:", err)
 		return
 	}
 
 	text := string(data)
 
+	// Split text into words for processing
 	words := strings.Fields(text)
 
+	// Apply transformations from transform.go
 	words = applyUp(words)
+	words = applyLow(words)
+	words = applyCap(words)
+	words = applyUpN(words)
+	words = applyLowN(words)
+	words = applyCapN(words)
 
+	// Join words back into a single string
 	result := strings.Join(words, " ")
 
+	// Write output to file
 	err = os.WriteFile(outputFile, []byte(result), 0644)
 	if err != nil {
-		fmt.Println("Error:", err)
+		fmt.Println("Error writing file:", err)
 		return
 	}
+
+	fmt.Println("Processing complete! Output written to", outputFile)
 }
