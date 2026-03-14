@@ -21,5 +21,16 @@ func main() {
 		fmt.Println("Error:", err)
 		return
 	}
+	 text := string(data)
+
+	 words  := strings.Fields(text)
+
+	 result := strings.join(words, " ")
+
+	 err = os.WriteFile(outputfile, [], 0644)
+	 if err != nil {
+		fmt.Println("Error:", err)
+		return
+	 }
 
 }
