@@ -6,6 +6,17 @@ import (
 	"strings"
 )
 
+func applyUp(words []string) []string {
+	for i := 0; i < len(words); i++ {
+		if words[i] == "(up)" && i > 0 {
+			words[i-1] = strings.ToUpper(words[i-1])
+			words = append(words[:i], words[i+1:]...)
+			i--
+		}
+	}
+	return words
+}
+
 func main() {
 
 	if len(os.Args) != 3 {
@@ -21,16 +32,18 @@ func main() {
 		fmt.Println("Error:", err)
 		return
 	}
-	 text := string(data)
 
-	 words  := strings.Fields(text)
+	text := string(data)
 
-	 result := strings.join(words, " ")
+	words := strings.Fields(text)
 
-	 err = os.WriteFile(outputfile, [], 0644)
-	 if err != nil {
+	words = applyUp(words)
+
+	result := strings.Join(words, " ")
+
+	err = os.WriteFile(outputFile, []byte(result), 0644)
+	if err != nil {
 		fmt.Println("Error:", err)
 		return
-	 }
-
+	}
 }
