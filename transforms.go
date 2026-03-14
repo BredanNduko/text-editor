@@ -1,15 +1,23 @@
 package main
 
 import (
-	"strings"
 	"strconv"
+	"strings"
 )
 
-// ------------------------------
-// Single-word transformations
-// ------------------------------
+// Capitalize the word immediately before (cap)
+func applyCap(words []string) []string {
+	for i := 0; i < len(words); i++ {
+		if words[i] == "(cap)" && i > 0 {
+			words[i-1] = strings.Title(words[i-1])
+			words = append(words[:i], words[i+1:]...) // remove marker
+			i-- // adjust index
+		}
+	}
+	return words
+}
 
-// (up) → convert previous word to uppercase
+// Uppercase the word immediately before (up)
 func applyUp(words []string) []string {
 	for i := 0; i < len(words); i++ {
 		if words[i] == "(up)" && i > 0 {
@@ -21,7 +29,7 @@ func applyUp(words []string) []string {
 	return words
 }
 
-// (low) → convert previous word to lowercase
+// Lowercase the word immediately before (low)
 func applyLow(words []string) []string {
 	for i := 0; i < len(words); i++ {
 		if words[i] == "(low)" && i > 0 {
@@ -33,29 +41,10 @@ func applyLow(words []string) []string {
 	return words
 }
 
-// (cap) → capitalize previous word
-func applyCap(words []string) []string {
-	for i := 0; i < len(words); i++ {
-		if words[i] == "(cap)" && i > 0 {
-			w := words[i-1]
-			if len(w) > 0 {
-				words[i-1] = strings.ToUpper(w[:1]) + strings.ToLower(w[1:])
-			}
-			words = append(words[:i], words[i+1:]...)
-			i--
-		}
-	}
-	return words
-}
-
-// ------------------------------
-// Multi-word transformations
-// ------------------------------
-
-// (up, N) → uppercase previous N words
+// Multi-word uppercase (up, N)
 func applyUpN(words []string) []string {
 	for i := 0; i < len(words); i++ {
-		if strings.HasPrefix(words[i], "(up,") && strings.HasSuffix(words[i], ")") && i > 0 {
+		if strings.HasPrefix(words[i], "(up,") && i > 0 {
 			nStr := strings.TrimSuffix(strings.TrimPrefix(words[i], "(up,"), ")")
 			n, err := strconv.Atoi(nStr)
 			if err == nil {
@@ -74,10 +63,10 @@ func applyUpN(words []string) []string {
 	return words
 }
 
-// (low, N) → lowercase previous N words
+// Multi-word lowercase (low, N)
 func applyLowN(words []string) []string {
 	for i := 0; i < len(words); i++ {
-		if strings.HasPrefix(words[i], "(low,") && strings.HasSuffix(words[i], ")") && i > 0 {
+		if strings.HasPrefix(words[i], "(low,") && i > 0 {
 			nStr := strings.TrimSuffix(strings.TrimPrefix(words[i], "(low,"), ")")
 			n, err := strconv.Atoi(nStr)
 			if err == nil {
@@ -96,10 +85,10 @@ func applyLowN(words []string) []string {
 	return words
 }
 
-// (cap, N) → capitalize previous N words
+// Multi-word capitalize (cap, N)
 func applyCapN(words []string) []string {
 	for i := 0; i < len(words); i++ {
-		if strings.HasPrefix(words[i], "(cap,") && strings.HasSuffix(words[i], ")") && i > 0 {
+		if strings.HasPrefix(words[i], "(cap,") && i > 0 {
 			nStr := strings.TrimSuffix(strings.TrimPrefix(words[i], "(cap,"), ")")
 			n, err := strconv.Atoi(nStr)
 			if err == nil {
@@ -108,10 +97,7 @@ func applyCapN(words []string) []string {
 					start = 0
 				}
 				for j := start; j < i; j++ {
-					w := words[j]
-					if len(w) > 0 {
-						words[j] = strings.ToUpper(w[:1]) + strings.ToLower(w[1:])
-					}
+					words[j] = strings.Title(words[j])
 				}
 			}
 			words = append(words[:i], words[i+1:]...)
