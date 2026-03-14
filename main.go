@@ -44,6 +44,11 @@ func main() {
 	words = applyHex(words)
 	words = applyBin(words)
 
+	// Text polishing
+	words = fixPunctuation(words)
+	words = fixQuotes(words)
+	// words = fixArticles(words)  ← will add later
+
 	// Join words back into a single string
 	result := strings.Join(words, " ")
 
