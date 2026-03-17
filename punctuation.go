@@ -1,32 +1,28 @@
 package main
 
-import (
-	"strings"
-)
+import "strings"
 
-// Fix punctuation spacing
 func fixPunctuation(words []string) []string {
-	punct := map[string]bool{
-		".": true, ",": true, "!": true, "?": true, ":": true, ";": true,
-	}
-
-	i := 0
-	for i < len(words) {
-		w := words[i]
-		// Handle repeated punctuation like !! or ...
-		if len(w) > 1 && (strings.Contains(w, "...") || strings.Contains(w, "!?") || strings.Contains(w, "!!") || strings.Contains(w, "??")) {
-			i++
-			continue
+	puncs := ".,!?:;"
+	for i := 0; i < len(words); i++ {
+		// If word starts with punctuation, move it to the previous word
+		if len(words[i]) > 0 && strings.ContainsAny(string(words[i][0]), puncs) && i > 0 {
+			// Find how many punctuation marks are at the start
+			idx := 0
+			for idx < len(words[i]) && strings.ContainsAny(string(words[i][idx]), puncs) {
+				idx++
+			}
+			
+			mark := words[i][:idx]
+			words[i-1] += mark
+			words[i] = words[i][idx:]
+			
+			// If word is now empty, remove it
+			if words[i] == "" {
+				words = append(words[:i], words[i+1:]...)
+				i--
+			}
 		}
-
-		if punct[w] && i > 0 {
-			// attach punctuation to previous word
-			words[i-1] += w
-			// remove current punctuation word
-			words = append(words[:i], words[i+1:]...)
-			continue
-		}
-		i++
 	}
 	return words
 }

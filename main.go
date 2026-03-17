@@ -7,7 +7,6 @@ import (
 )
 
 func main() {
-	// Check command-line arguments
 	if len(os.Args) != 3 {
 		fmt.Println("Usage: go run . input.txt output.txt")
 		return
@@ -16,7 +15,6 @@ func main() {
 	inputFile := os.Args[1]
 	outputFile := os.Args[2]
 
-	// Read input file
 	data, err := os.ReadFile(inputFile)
 	if err != nil {
 		fmt.Println("Error reading file:", err)
@@ -24,35 +22,30 @@ func main() {
 	}
 
 	text := string(data)
-
-	// Split text into words
 	words := strings.Fields(text)
 
-	// ------------------------------
-	// Apply transformations
-	// ------------------------------
+	// 1. Join split tokens like ["(low,", "5)"] into one token "(low, 5)"
+	words = mergeCommands(words)
 
-	// Word casing
-	words = applyUp(words)
-	words = applyLow(words)
-	words = applyCap(words)
+	// 2. Apply N-based transformations first
 	words = applyUpN(words)
 	words = applyLowN(words)
 	words = applyCapN(words)
 
-	// Number conversions
+	// 3. Apply single transformations
+	words = applyUp(words)
+	words = applyLow(words)
+	words = applyCap(words)
 	words = applyHex(words)
 	words = applyBin(words)
 
-	// Text polishing
+	// 4. Polish text
+	words = fixArticles(words)
 	words = fixPunctuation(words)
 	words = fixQuotes(words)
-	// words = fixArticles(words)  ← will add later
 
-	// Join words back into a single string
 	result := strings.Join(words, " ")
 
-	// Write output to file
 	err = os.WriteFile(outputFile, []byte(result), 0644)
 	if err != nil {
 		fmt.Println("Error writing file:", err)
