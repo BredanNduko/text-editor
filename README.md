@@ -1,5 +1,7 @@
 # Go Reloaded
 
+**Try it:** https://bredan-nduko.vercel.app/demo/go-reloaded/
+
 ## Description
 
 **Go Reloaded** is a Go program that reads a text file, applies formatting and correction rules, and writes the modified text to another file.
@@ -11,14 +13,16 @@
 * Apply transformations to multiple words `(up, n)`
 * Fix punctuation spacing
 * Replace **a → an** before vowels or **h**
+* Attach quotation marks to the words between them
+* Keep line breaks
 
 ## Installation
 
 Clone the repository and navigate into the project folder:
 
 ```bash
-git clone https://learn.zone01kisumu.ke/git/bnduko/go-reloaded
-cd go-reloaded
+git clone https://github.com/BredanNduko/text-editor
+cd text-editor
 ```
 
 ## Creating an Input File
@@ -52,8 +56,18 @@ Example:
 go run . sample.txt result.txt
 ```
 
+## Test
+
+```bash
+go test ./reloaded
+```
+
 ## View the Result
 
 ```bash
 cat result.txt
 ```
+
+## Browser version
+
+`sh web/build.sh` builds the same formatter for the browser, using WebAssembly.

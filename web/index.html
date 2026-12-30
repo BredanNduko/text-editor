@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Go Reloaded</title>
+    <meta name="description" content="A text corrector written in Go. Write commands into your text and it carries them out." />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23680a17'/><path d='M7 10h18M7 16h12M7 22h15' stroke='white' stroke-width='3'/></svg>" />
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .desk { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+      .desk > * { display: grid; gap: 0.75rem; align-content: start; }
+      .desk h2 { min-height: 2.75rem; display: flex; align-items: center; }
+      .desk textarea, .result { height: 17rem; font-size: 1.125rem; line-height: 1.65; }
+      .result { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .result ins { text-decoration: none; background: #f2d9dc; color: var(--blood-deep); border-radius: 0.2em; padding: 0.05em 0.15em; margin: 0 -0.15em; }
+      .keys button { font-family: var(--mono); font-size: 0.9375rem; padding-inline: 0.75rem; }
+      dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.25rem; margin: 0.875rem 0 0; }
+      dt { font: 0.9375rem/1.7 var(--mono); } dd { margin: 0; color: var(--soft); }
+      @media (max-width: 48rem) { .desk { grid-template-columns: 1fr; } .desk textarea, .result { height: 13rem; } .desk h2 { min-height: 0; } }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <div class="intro">
+        <h1>Go Reloaded</h1>
+        <p>Write editing commands straight into your text, and this Go program carries them out. It also tidies punctuation, quotes and “a” before a vowel.</p>
+        <p><a href="https://github.com/BredanNduko/text-editor">See the code</a></p>
+      </div>
+      <div class="desk">
+        <section class="card">
+          <h2><label for="text">Your text</label></h2>
+          <textarea id="text" spellcheck="false" disabled></textarea>
+          <div class="row keys" role="group" aria-label="Add a command where the cursor is"></div>
+        </section>
+        <section class="card">
+          <h2>Corrected</h2>
+          <div class="result" tabindex="0" aria-live="polite"></div>
+          <div class="row"><button class="copy" disabled>Copy the result</button><button class="quiet another" disabled>Another example</button></div>
+        </section>
+      </div>
+      <section class="card">
+        <h2>What it understands</h2>
+        <dl>
+          <dt>(up) (low) (cap)</dt><dd>Changes the word before it to upper case, lower case or a capital.</dd>
+          <dt>(up, 3)</dt><dd>Does the same to the last three words. Works for low and cap too.</dd>
+          <dt>(hex) (bin)</dt><dd>Turns a hexadecimal or binary number into a normal one.</dd>
+        </dl>
+      </section>
+    </main>
+    <script src="wasm_exec.js"></script>
+    <script src="loader.js"></script>
+    <script>
+      const EXAMPLES = [
+        "it (cap) was the best of times, it was the worst of times (up) , it was the age of wisdom (cap, 4) .\n\nI have 1E (hex) files and 101 (bin) backups ,but not a hour to sort them !",
+        "She said : ' this is a absolute MESS (low) ' and left .",
+        "breaking news (up, 2) : a elephant has entered the kisumu (cap) museum ... again !?",
+      ];
+      const text = document.querySelector("textarea"), result = document.querySelector(".result");
+      let example = 0;
+
+      // Marks the words that the program changed, by finding the longest shared run of words.
+      function mark(before, after) {
+        const a = before.split(/\s+/), b = after.split(/(\s+)/);
+        const words = b.filter((_, i) => i % 2 === 0);
+        if (a.length * words.length > 250000) return [after];
+        const table = Array.from({ length: a.length + 1 }, () => new Uint16Array(words.length + 1));
+        for (let i = a.length - 1; i >= 0; i--)
+          for (let j = words.length - 1; j >= 0; j--)
+            table[i][j] = a[i] === words[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+        const same = new Set();
+        for (let i = 0, j = 0; i < a.length && j < words.length; ) {
+          if (a[i] === words[j]) { same.add(j); i++; j++; }
+          else if (table[i + 1][j] >= table[i][j + 1]) i++;
+          else j++;
+        }
+        return b.map((piece, i) => {
+          if (i % 2 || !piece || same.has(i / 2)) return piece;
+          return Object.assign(document.createElement("ins"), { textContent: piece });
+        });
+      }
+
+      function update() {
+        const corrected = goReloaded(text.value);
+        result.dataset.text = corrected;
+        result.replaceChildren(...mark(text.value, corrected));
+      }
+
+      const keys = document.querySelector(".keys");
+      for (const name of ["(up)", "(low)", "(cap)", "(up, 2)", "(hex)", "(bin)"]) {
+        const button = Object.assign(document.createElement("button"), { type: "button", className: "quiet", textContent: name, disabled: true });
+        button.onclick = () => {
+          const at = text.selectionEnd;
+          const gap = at && !/\s/.test(text.value[at - 1]) ? " " : "";
+          text.setRangeText(`${gap}${name}`, at, at, "end");
+          text.focus();
+          update();
+        };
+        keys.append(button);
+      }
+      text.oninput = update;
+      document.querySelector(".another").onclick = () => { example = (example + 1) % EXAMPLES.length; text.value = EXAMPLES[example]; update(); };
+      document.querySelector(".copy").onclick = async (event) => {
+        const button = event.currentTarget;
+        try { await navigator.clipboard.writeText(result.dataset.text); button.textContent = "Copied"; }
+        catch { getSelection().selectAllChildren(result); button.textContent = "Selected. Copy it now"; }
+        setTimeout(() => (button.textContent = "Copy the result"), 2000);
+      };
+      startGo("goReloadedReady", () => {
+        document.querySelectorAll("[disabled]").forEach((node) => (node.disabled = false));
+        text.value = EXAMPLES[0];
+        update();
+      });
+    </script>
+  </body>
+</html>
